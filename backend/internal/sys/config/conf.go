@@ -185,6 +185,7 @@ type LabelMakerConf struct {
 	PrintCommand          *string        `yaml:"string"`
 	AdditionalInformation *string        `yaml:"string"`
 	DynamicLength         bool           `yaml:"bool"                  conf:"default:true"`
+	RelativeURL           bool           `yaml:"relative_url"          conf:"default:false"`
 	LabelServiceUrl       *string        `yaml:"label_service_url"`
 	LabelServiceTimeout   *time.Duration `yaml:"label_service_timeout"`
 	RegularFontPath       *string        `yaml:"regular_font_path"`

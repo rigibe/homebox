@@ -240,6 +240,7 @@
                 "confirm_description": "Are you sure you want to print this label?",
                 "download": "Download Label",
                 "print": "Print label",
+                "relative_url_warning": "Most camera apps cannot open relative paths as links. Use the Homebox scanner or another compatible scanner.",
                 "server_print": "Print on Server",
                 "titles": "Labels",
                 "toast": {

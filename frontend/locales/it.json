@@ -191,6 +191,7 @@
                 "confirm_description": "Sei sicuro di voler stampare questa etichetta?",
                 "download": "Scarica l'etichetta",
                 "print": "Stampa etichetta",
+                "relative_url_warning": "La maggior parte delle app fotocamera non può aprire i percorsi relativi come link. Usa lo scanner di Homebox o un altro lettore compatibile.",
                 "server_print": "Stampa sul server",
                 "titles": "Etichette",
                 "toast": {

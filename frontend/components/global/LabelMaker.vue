@@ -109,6 +109,9 @@
             {{ $t("components.global.label_maker.confirm_description") }}
           </DialogDescription>
         </DialogHeader>
+        <p v-if="status?.labelRelativeUrl" class="text-sm text-muted-foreground">
+          {{ $t("components.global.label_maker.relative_url_warning") }}
+        </p>
         <img :src="getLabelUrl(false)" />
         <DialogFooter>
           <ButtonGroup>

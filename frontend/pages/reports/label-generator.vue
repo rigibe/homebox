@@ -24,6 +24,11 @@
 
   const bordered = ref(false);
   const printLocationRow = ref(true);
+  const { data: status } = await useAsyncData("label-generator-status", async () => {
+    const { data } = await usePublicApi().status();
+    return data;
+  });
+  const relativeLabelUrl = computed(() => status.value?.labelRelativeUrl ?? false);
   const labelBlankLine = "_______________";
 
   // Behavior constants for HomeBox text replacement
@@ -220,7 +225,7 @@
       origin = origin.slice(0, -1);
     }
 
-    const data = `${origin}/a/${assetID}`;
+    const data = `${relativeLabelUrl.value ? "" : origin}/a/${assetID}`;
 
     return route(`/qrcode`, { data: encodeURIComponent(data) });
   }
@@ -497,10 +502,16 @@
             {{ $t("reports.label_generator.print_location_row") }}
           </Label>
         </div>
+        <p v-if="relativeLabelUrl" class="text-sm text-muted-foreground">
+          {{ $t("components.global.label_maker.relative_url_warning") }}
+        </p>
       </div>
 
       <div>
-        <p>{{ $t("reports.label_generator.qr_code_example") }} {{ displayProperties.baseURL }}/a/{asset_id}</p>
+        <p>
+          {{ $t("reports.label_generator.qr_code_example") }}
+          {{ relativeLabelUrl ? "" : displayProperties.baseURL }}/a/{asset_id}
+        </p>
         <Button size="lg" class="my-4 w-full" @click="calcPages">
           {{ $t("reports.label_generator.generate_page") }}
         </Button>

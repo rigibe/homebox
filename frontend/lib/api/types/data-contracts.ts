@@ -1342,6 +1342,7 @@ export interface APISummary {
   demo: boolean;
   health: boolean;
   labelPrinting: boolean;
+  labelRelativeUrl: boolean;
   latest: Latest;
   message: string;
   oidc: OIDCStatus;
