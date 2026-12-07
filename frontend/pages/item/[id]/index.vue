@@ -497,6 +497,7 @@
     return resp.data;
   });
 
+  const childCheckFailed = ref(false);
   const { data: items, refresh: refreshItemList } = useAsyncData(
     () => itemId.value + "_item_list",
     async () => {
@@ -510,17 +511,19 @@
       });
 
       if (resp.error) {
+        childCheckFailed.value = true;
         toast.error(t("items.toast.failed_load_items"));
         return [];
       }
 
+      childCheckFailed.value = false;
       return resp.data.items;
     },
     {
       watch: [itemId],
     }
   );
-  const hasChildren = computed(() => items.value === undefined || items.value.length > 0);
+  const hasChildren = computed(() => childCheckFailed.value || items.value === undefined || items.value.length > 0);
 
   async function duplicateItem(settings?: DuplicateSettings) {
     if (!item.value) {

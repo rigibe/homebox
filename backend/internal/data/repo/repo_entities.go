@@ -2089,8 +2089,15 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}
 
 	// Serializable isolation protects the validated destination and the parent
-	// decision against concurrent changes through commit.
-	tx, err := r.db.BeginTx(ctx, &stdsql.TxOptions{Isolation: stdsql.LevelSerializable})
+	// decision for location moves through commit. Other partial updates retain
+	// their previous transaction behavior.
+	var tx *ent.Tx
+	var err error
+	if data.LocationID != uuid.Nil {
+		tx, err = r.db.BeginTx(ctx, &stdsql.TxOptions{Isolation: stdsql.LevelSerializable})
+	} else {
+		tx, err = r.db.Tx(ctx)
+	}
 	if err != nil {
 		recordSpanError(span, err)
 		return err
