@@ -972,5 +972,21 @@
             "restore_started": "Ripristino avviato — aggiorna a breve per vedere gli elementi importati.",
             "wipe_inventory_success": "Cancellazione inventario eseguita. { results } oggetti cancellati."
         }
+    },
+    "quick_move": {
+        "action": "Sposta",
+        "title": "Sposta articolo",
+        "current": "Posizione attuale",
+        "none": "Nessuna posizione",
+        "destination": "Destinazione",
+        "scan": "Scansiona QR posizione",
+        "stop": "Ferma fotocamera",
+        "confirm": "Conferma spostamento",
+        "success": "Articolo spostato",
+        "invalid_qr": "Il QR non indica una posizione accessibile di questa installazione.",
+        "camera_error": "Fotocamera non disponibile. Riprova o scegli una posizione manualmente.",
+        "move_error": "Impossibile spostare l’articolo. Riprova o scegli un’altra posizione.",
+        "children_warning": "Non tutti gli articoli figli potrebbero risultare nella nuova posizione.",
+        "sync_warning": "Un salvataggio del padre con sincronizzazione dei figli attiva può cancellare questa posizione esplicita."
     }
 }

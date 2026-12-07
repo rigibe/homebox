@@ -163,6 +163,96 @@ func TestEntityLocation_DirectLocationStoresNoOverride(t *testing.T) {
 	assert.Equal(t, uuid.Nil, overrideID)
 }
 
+func TestEntityLocation_PatchMovesItemFromDirectLocation(t *testing.T) {
+	ctx := context.Background()
+	f := newLocationFixture(t, "loc-patch-direct-move")
+	item, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: "Keep this name", EntityTypeID: f.itemType, ParentID: f.attic.ID,
+	})
+	require.NoError(t, err)
+
+	require.NoError(t, tRepos.Entities.Patch(ctx, f.gid, item.ID, EntityPatch{LocationID: f.basement.ID}))
+	after, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, item.ID)
+	require.NoError(t, err)
+	require.NotNil(t, after.Parent)
+	assert.Equal(t, f.basement.ID, after.Parent.ID)
+	require.NotNil(t, after.Location)
+	assert.Equal(t, f.basement.ID, after.Location.ID)
+	assert.Equal(t, "Keep this name", after.Name)
+}
+
+func TestEntityLocation_PatchPreservesParentItem(t *testing.T) {
+	ctx := context.Background()
+	f := newLocationFixture(t, "loc-patch-parent-item")
+	parent, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: testParentName, EntityTypeID: f.itemType, ParentID: f.attic.ID,
+	})
+	require.NoError(t, err)
+	child, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: testChildName, EntityTypeID: f.itemType, ParentID: parent.ID,
+	})
+	require.NoError(t, err)
+	require.NoError(t, tRepos.Entities.Patch(ctx, f.gid, child.ID, EntityPatch{LocationID: f.basement.ID}))
+	after, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, child.ID)
+	require.NoError(t, err)
+	require.NotNil(t, after.Parent)
+	assert.Equal(t, parent.ID, after.Parent.ID)
+	require.NotNil(t, after.Location)
+	assert.Equal(t, f.basement.ID, after.Location.ID)
+}
+
+func TestEntityLocation_PatchAssignsFirstLocation(t *testing.T) {
+	ctx := context.Background()
+	f := newLocationFixture(t, "loc-patch-first")
+	item, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: "Unlocated", EntityTypeID: f.itemType,
+	})
+	require.NoError(t, err)
+	require.NoError(t, tRepos.Entities.Patch(ctx, f.gid, item.ID, EntityPatch{LocationID: f.basement.ID}))
+	after, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, item.ID)
+	require.NoError(t, err)
+	require.NotNil(t, after.Location)
+	assert.Equal(t, f.basement.ID, after.Location.ID)
+}
+
+func TestEntityLocation_PatchDoesNotChangeChildrenOverrides(t *testing.T) {
+	ctx := context.Background()
+	f := newLocationFixture(t, "loc-patch-children")
+	parent, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: testParentName, EntityTypeID: f.itemType, ParentID: f.attic.ID,
+	})
+	require.NoError(t, err)
+	child, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: testChildName, EntityTypeID: f.itemType, ParentID: parent.ID, LocationID: f.attic.ID,
+	})
+	require.NoError(t, err)
+	require.NoError(t, tRepos.Entities.Patch(ctx, f.gid, parent.ID, EntityPatch{LocationID: f.basement.ID}))
+	after, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, child.ID)
+	require.NoError(t, err)
+	require.NotNil(t, after.Parent)
+	assert.Equal(t, parent.ID, after.Parent.ID)
+	require.NotNil(t, after.Location)
+	assert.Equal(t, f.attic.ID, after.Location.ID)
+}
+
+func TestEntityLocation_PatchInvalidDestinationIsAtomic(t *testing.T) {
+	ctx := context.Background()
+	f := newLocationFixture(t, "loc-patch-invalid")
+	foreign := newLocationFixture(t, "loc-patch-foreign")
+	item, err := tRepos.Entities.Create(ctx, f.gid, EntityCreate{
+		Name: "Unchanged", EntityTypeID: f.itemType, ParentID: f.attic.ID, Quantity: 3,
+	})
+	require.NoError(t, err)
+	quantity := 12.0
+	err = tRepos.Entities.Patch(ctx, f.gid, item.ID, EntityPatch{LocationID: foreign.attic.ID, Quantity: &quantity})
+	require.Error(t, err)
+	after, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, item.ID)
+	require.NoError(t, err)
+	assert.Equal(t, float64(3), after.Quantity)
+	require.NotNil(t, after.Parent)
+	assert.Equal(t, f.attic.ID, after.Parent.ID)
+}
+
 // Parent is one location, locationId is another. Both claim to say where this
 // lives; silently honoring one is how #1691-class data loss happens.
 func TestEntityLocation_RejectsConflictingLocation(t *testing.T) {

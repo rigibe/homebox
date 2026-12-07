@@ -1048,5 +1048,21 @@
             "restore_started": "Restore started — refresh shortly to see imported items.",
             "wipe_inventory_success": "Successfully wiped inventory. { results } items deleted."
         }
+    },
+    "quick_move": {
+        "action": "Move",
+        "title": "Move item",
+        "current": "Current location",
+        "none": "No location",
+        "destination": "Destination",
+        "scan": "Scan location QR",
+        "stop": "Stop camera",
+        "confirm": "Confirm move",
+        "success": "Item moved",
+        "invalid_qr": "This is not an accessible location QR from this installation.",
+        "camera_error": "Camera unavailable. Try again or select a location manually.",
+        "move_error": "Could not move the item. Try again or select another location.",
+        "children_warning": "Child items may not all appear in the new location.",
+        "sync_warning": "Saving the parent with child location synchronization enabled may clear this explicit location."
     }
 }

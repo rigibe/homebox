@@ -3,7 +3,7 @@
   import { toast } from "@/components/ui/sonner";
   import type { AnyDetail, Detail, Details } from "~~/components/global/DetailsSection/types";
   import { filterZeroValues } from "~~/components/global/DetailsSection/types";
-  import type { ItemAttachment } from "~~/lib/api/types/data-contracts";
+  import type { EntityOut, ItemAttachment } from "~~/lib/api/types/data-contracts";
   import MdiPackageVariant from "~icons/mdi/package-variant";
   import MdiPlus from "~icons/mdi/plus";
   import MdiMinus from "~icons/mdi/minus";
@@ -45,6 +45,7 @@
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
   import ItemAttachmentsList from "~/components/Item/AttachmentsList.vue";
   import ItemViewSelectable from "~/components/Item/View/Selectable.vue";
+  import QuickMove from "~/components/Item/QuickMove.vue";
 
   const { t } = useI18n();
 
@@ -83,6 +84,10 @@
   onMounted(() => {
     refresh();
   });
+
+  function onItemMoved(updated: EntityOut) {
+    item.value = updated;
+  }
 
   const lastRoute = ref(route.fullPath);
   watchEffect(() => {
@@ -500,7 +505,8 @@
       }
 
       const resp = await api.items.getAll({
-        parentIds: [itemId.value],
+        parentItemIds: [itemId.value],
+        pageSize: 1,
       });
 
       if (resp.error) {
@@ -514,6 +520,7 @@
       watch: [itemId],
     }
   );
+  const hasChildren = computed(() => items.value === undefined || items.value.length > 0);
 
   async function duplicateItem(settings?: DuplicateSettings) {
     if (!item.value) {
@@ -706,6 +713,7 @@
                 type="asset"
               />
               <LabelMaker v-else :id="item.id" type="item" />
+              <QuickMove :item="item" :has-children="hasChildren" @moved="onItemMoved" />
               <Button class="w-9 md:w-auto" :aria-label="$t('global.create_subitem')" @click="createSubitem">
                 <MdiPlus />
                 <span class="hidden md:inline">{{ $t("global.create_subitem") }}</span>

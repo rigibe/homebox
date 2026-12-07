@@ -37,6 +37,46 @@ describe("user should be able to create an item and add an attachment", () => {
     return [data, cleanup];
   }
 
+  test("location-only patch moves an item without overwriting its data or parent", async () => {
+    const api = await sharedUserClient();
+    const [source, cleanupSource] = await useLocation(api);
+    const [destination, cleanupDestination] = await useLocation(api);
+    const types = await api.entityTypes.getAll();
+    const itemType = types.data.find(t => !t.isLocation)!;
+    const parent = await api.items.create({
+      name: "Quick move parent",
+      description: "",
+      quantity: 1,
+      tagIds: [],
+      entityTypeId: itemType.id,
+      parentId: source.id,
+    });
+    expect(parent.response.status).toBe(201);
+    const created = await api.items.create({
+      name: "Quick move test",
+      description: "keep this",
+      quantity: 3,
+      tagIds: [],
+      entityTypeId: itemType.id,
+      parentId: parent.data.id,
+    });
+    expect(created.response.status).toBe(201);
+    const children = await api.items.getAll({ parentItemIds: [parent.data.id], pageSize: 1 });
+    expect(children.response.status).toBe(200);
+    expect(children.data.items).toHaveLength(1);
+    expect(children.data.items[0]?.id).toBe(created.data.id);
+    const moved = await api.items.patch(created.data.id, { id: created.data.id, locationId: destination.id });
+    expect(moved.response.status).toBe(200);
+    expect(moved.data.location?.id).toBe(destination.id);
+    expect(moved.data.parent?.id).toBe(parent.data.id);
+    expect(moved.data.description).toBe("keep this");
+    expect(moved.data.quantity).toBe(3);
+    await api.items.delete(created.data.id);
+    await api.items.delete(parent.data.id);
+    await cleanupSource();
+    await cleanupDestination();
+  });
+
   test("user should be able to create an item and add an attachment", async () => {
     const api = await sharedUserClient();
     const [location, cleanup] = await useLocation(api);

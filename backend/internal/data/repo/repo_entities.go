@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	stdsql "database/sql"
 	"fmt"
 	"math"
 	"strings"
@@ -24,6 +25,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/tag"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -2086,7 +2088,9 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		}
 	}
 
-	tx, err := r.db.Tx(ctx)
+	// Serializable isolation protects the validated destination and the parent
+	// decision against concurrent changes through commit.
+	tx, err := r.db.BeginTx(ctx, &stdsql.TxOptions{Isolation: stdsql.LevelSerializable})
 	if err != nil {
 		recordSpanError(span, err)
 		return err
@@ -2135,6 +2139,18 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 			}
 			if err == nil {
 				parentID = current
+				q.Where(func(s *sql.Selector) { s.Where(sql.EQ(s.C(entity.ParentColumn), current)) })
+				parentIsLocation, err := tx.Entity.Query().
+					Where(entity.ID(current), entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(true))).
+					Exist(ctx)
+				if err != nil {
+					return err
+				}
+				if parentIsLocation {
+					parentID = uuid.Nil
+				}
+			} else {
+				q.Where(func(s *sql.Selector) { s.Where(sql.IsNull(s.C(entity.ParentColumn))) })
 			}
 		}
 
@@ -2178,8 +2194,15 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 	}
 
 	_, execSpan := entityTracer().Start(ctx, "repo.EntityRepository.Patch.exec")
-	err = q.Exec(ctx)
+	updated, err := q.Save(ctx)
 	if err != nil {
+		recordSpanError(execSpan, err)
+		execSpan.End()
+		recordSpanError(span, err)
+		return err
+	}
+	if updated == 0 {
+		err := validate.NewFieldErrors(validate.NewFieldError("parentId", "item or parent changed; retry the update"))
 		recordSpanError(execSpan, err)
 		execSpan.End()
 		recordSpanError(span, err)

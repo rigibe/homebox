@@ -2574,6 +2574,13 @@ paths:
         name: parentIds
         type: array
       - collectionFormat: multi
+        description: direct parent item IDs
+        in: query
+        items:
+          type: string
+        name: parentItemIds
+        type: array
+      - collectionFormat: multi
         description: entity type IDs; when provided this filter takes precedence over
           isLocation
         in: query
