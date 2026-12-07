@@ -4997,7 +4997,6 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "location": {
-                    "description": "Location is resolved: this entity's own location, else the nearest\nlocation ancestor. Read-only — write via LocationID.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/repo.EntitySummary"
@@ -5192,6 +5191,15 @@ const docTemplate = `{
                 "itemCount": {
                     "description": "Container-specific (populated when querying locations)",
                     "type": "number"
+                },
+                "location": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EntitySummary"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "name": {
                     "type": "string"

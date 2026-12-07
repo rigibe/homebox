@@ -805,10 +805,6 @@ export interface EntityOut {
   itemCount: number;
   /** Warranty */
   lifetimeWarranty: boolean;
-  /**
-   * Location is resolved: this entity's own location, else the nearest
-   * location ancestor. Read-only — write via LocationID.
-   */
   location?: EntitySummary | null;
   /**
    * LocationID is set only when this entity has its own location, nil when
@@ -870,6 +866,7 @@ export interface EntitySummary {
   insured: boolean;
   /** Container-specific (populated when querying locations) */
   itemCount: number;
+  location?: EntitySummary | null;
   name: string;
   /** Edges */
   parent?: EntitySummary | null;

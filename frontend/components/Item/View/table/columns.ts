@@ -154,8 +154,7 @@ export function makeColumns({
           () => sortable(column, "items.location")
         ),
       cell: ({ row }) => {
-        const item = row.original as EntitySummary;
-        const loc = (item.location || item.parent) as { id: string; name: string } | null;
+        const loc = row.original.location;
         if (loc) {
           return h("a", { href: `/location/${loc.id}`, class: "hover:underline text-sm" }, loc.name);
         }

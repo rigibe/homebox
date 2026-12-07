@@ -389,6 +389,15 @@ func TestEntityLocation_QueryByLocationFindsOverriddenChild(t *testing.T) {
 		ids = append(ids, e.ID)
 	}
 	assert.Contains(t, ids, child.ID, "Basement should list the item stored there")
+	foundChild := false
+	for _, entity := range inBasement.Items {
+		if entity.ID == child.ID {
+			foundChild = true
+			require.NotNil(t, entity.Location)
+			assert.Equal(t, f.basement.ID, entity.Location.ID, "list results should expose the child item's actual location")
+		}
+	}
+	require.True(t, foundChild)
 
 	inAttic, err := tRepos.Entities.QueryByGroup(ctx, f.gid, EntityQuery{
 		ParentIDs: []uuid.UUID{f.attic.ID},

@@ -507,7 +507,6 @@
 
       const resp = await api.items.getAll({
         parentItemIds: [itemId.value],
-        pageSize: 1,
       });
 
       if (resp.error) {
@@ -694,6 +693,12 @@
               <h1 class="text-wrap pb-1 text-2xl">
                 {{ item ? item.name : "" }}
               </h1>
+              <div v-if="item.location" class="pb-1 text-sm text-muted-foreground">
+                {{ $t("items.location") }}:
+                <NuxtLink :to="`/location/${item.location.id}`" class="hover:underline">
+                  {{ item.location.name }}
+                </NuxtLink>
+              </div>
               <div class="flex flex-wrap gap-2 pb-1">
                 <TagChip v-for="tag in itemTags" :key="tag.id" :tag="tag" size="sm" :ancestors="tag.ancestors" />
               </div>

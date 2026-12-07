@@ -797,6 +797,25 @@ func TestEntityRepository_WipeInventory_OnlyItems(t *testing.T) {
 
 // mustCreateEntity is a helper for the hierarchy tests below: creates an
 // entity with the given type/parent and registers cleanup.
+func TestEntityRepository_QueryByAssetID_ResolvesLocation(t *testing.T) {
+	ctx := context.Background()
+	containerET := useContainerEntityType(t)
+	itemET := useItemEntityType(t)
+
+	location := mustCreateEntity(t, "asset-location", containerET.ID, uuid.Nil)
+	item := mustCreateEntity(t, "asset-item", itemET.ID, location.ID)
+	_, err := tClient.Entity.UpdateOneID(item.ID).SetAssetID(42).Save(ctx)
+	require.NoError(t, err)
+
+	result, err := tRepos.Entities.QueryByAssetID(ctx, tGroup.ID, 42, -1, -1)
+	require.NoError(t, err)
+	require.Len(t, result.Items, 1)
+	require.NotNil(t, result.Items[0].Location)
+	assert.Equal(t, location.ID, result.Items[0].Location.ID)
+}
+
+// mustCreateEntity is a helper for the hierarchy tests below: creates an
+// entity with the given type/parent and registers cleanup.
 func mustCreateEntity(t *testing.T, name string, entityTypeID, parentID uuid.UUID) EntityOut {
 	t.Helper()
 	e, err := tRepos.Entities.Create(context.Background(), tGroup.ID, EntityCreate{

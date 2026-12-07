@@ -2,6 +2,7 @@
   import { BrowserMultiFormatReader, ChecksumException, FormatException, NotFoundException } from "@zxing/library";
   import { DialogRoot } from "reka-ui";
   import { useI18n } from "vue-i18n";
+  import { ArrowRightLeft } from "lucide-vue-next";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
   import { DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -141,7 +142,10 @@
 </script>
 
 <template>
-  <Button @click="onOpenChange(true)">{{ t("quick_move.action") }}</Button>
+  <Button class="size-9 p-0 md:w-auto md:px-4 md:py-2" :aria-label="t('quick_move.action')" @click="onOpenChange(true)">
+    <ArrowRightLeft class="size-4 md:hidden" aria-hidden="true" />
+    <span class="hidden md:inline">{{ t("quick_move.action") }}</span>
+  </Button>
   <DialogRoot :open="open" @update:open="onOpenChange">
     <DialogContent class="max-h-[90vh] overflow-y-auto" :aria-describedby="undefined">
       <DialogHeader

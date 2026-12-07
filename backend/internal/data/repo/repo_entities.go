@@ -179,6 +179,7 @@ type (
 
 		// Edges
 		Parent     *EntitySummary     `json:"parent,omitempty"     extensions:"x-nullable,x-omitempty"`
+		Location   *EntitySummary     `json:"location,omitempty"   extensions:"x-nullable,x-omitempty"`
 		EntityType *EntityTypeSummary `json:"entityType,omitempty" extensions:"x-nullable,x-omitempty"`
 		Tags       []TagSummary       `json:"tags"`
 
@@ -243,7 +244,19 @@ type (
 	}
 )
 
-var mapEntitiesSummaryErr = mapTEachErrFunc(mapEntitySummary)
+func mapEntitiesSummaryWithLocations(ctx context.Context, client *ent.EntityClient, rawEntities []*ent.Entity) ([]EntitySummary, error) {
+	entities := make([]EntitySummary, 0, len(rawEntities))
+	for _, rawEntity := range rawEntities {
+		summary := mapEntitySummary(rawEntity)
+		location, err := resolveEntityLocation(ctx, client, rawEntity)
+		if err != nil {
+			return nil, err
+		}
+		summary.Location = location
+		entities = append(entities, summary)
+	}
+	return entities, nil
+}
 
 func mapEntitySummary(e *ent.Entity) EntitySummary {
 	var parent *EntitySummary
@@ -945,7 +958,12 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 
 	qb = qb.
 		WithTag().
-		WithParent().
+		WithParent(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
+		WithLocation(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
 		WithEntityType().
 		WithAttachments(func(aq *ent.AttachmentQuery) {
 			aq.Where(
@@ -961,7 +979,15 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 	}
 
 	fetchCtx, fetchSpan := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.fetch")
-	entities, err := mapEntitiesSummaryErr(qb.All(fetchCtx))
+	rawEntities, err := qb.All(fetchCtx)
+	if err != nil {
+		recordSpanError(fetchSpan, err)
+		fetchSpan.End()
+		recordSpanError(span, err)
+		return PaginationResult[EntitySummary]{}, err
+	}
+
+	entities, err := mapEntitiesSummaryWithLocations(ctx, r.db.Entity, rawEntities)
 	if err != nil {
 		recordSpanError(fetchSpan, err)
 		fetchSpan.End()
@@ -1086,13 +1112,22 @@ func (r *EntityRepository) QueryByAssetID(ctx context.Context, gid uuid.UUID, as
 		pageSize = -1
 	}
 
-	entities, err := mapEntitiesSummaryErr(
-		qb.Order(ent.Asc(entity.FieldName)).
-			WithTag().
-			WithParent().
-			WithEntityType().
-			All(ctx),
-	)
+	rawEntities, err := qb.Order(ent.Asc(entity.FieldName)).
+		WithTag().
+		WithParent(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
+		WithLocation(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
+		WithEntityType().
+		All(ctx)
+	if err != nil {
+		recordSpanError(span, err)
+		return PaginationResult[EntitySummary]{}, err
+	}
+
+	entities, err := mapEntitiesSummaryWithLocations(ctx, r.db.Entity, rawEntities)
 	if err != nil {
 		recordSpanError(span, err)
 		return PaginationResult[EntitySummary]{}, err
@@ -1133,17 +1168,28 @@ func (r *EntityRepository) GetAllZeroAssetID(ctx context.Context, gid uuid.UUID)
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
-	q := r.db.Entity.Query().Where(
-		entity.HasGroupWith(group.ID(gid)),
-		entity.AssetID(0),
-	).Order(
-		ent.Asc(entity.FieldCreatedAt),
-	)
-
-	out, err := mapEntitiesSummaryErr(q.All(ctx))
+	rawEntities, err := r.db.Entity.Query().
+		Where(
+			entity.HasGroupWith(group.ID(gid)),
+			entity.AssetID(0),
+		).
+		Order(ent.Asc(entity.FieldCreatedAt)).
+		WithParent(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
+		WithLocation(func(eq *ent.EntityQuery) {
+			eq.WithEntityType()
+		}).
+		All(ctx)
 	if err != nil {
 		recordSpanError(span, err)
-		return out, err
+		return nil, err
+	}
+
+	out, err := mapEntitiesSummaryWithLocations(ctx, r.db.Entity, rawEntities)
+	if err != nil {
+		recordSpanError(span, err)
+		return nil, err
 	}
 	span.SetAttributes(attribute.Int("entities.count", len(out)))
 	return out, nil
