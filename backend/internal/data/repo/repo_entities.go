@@ -893,10 +893,11 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		}
 
 		if len(q.ParentIDs) > 0 {
-			// The UI's location filter. Matches the effective location so an
-			// item nested under another item but stored elsewhere lands in the
-			// right list (#1688).
-			andPredicates = append(andPredicates, effectiveLocationIn(q.ParentIDs))
+			// Location IDs match effective locations; item IDs match direct parents.
+			andPredicates = append(andPredicates, entity.Or(
+				effectiveLocationIn(q.ParentIDs),
+				entity.HasParentWith(entity.IDIn(q.ParentIDs...), entity.HasEntityTypeWith(entitytype.IsLocation(false))),
+			))
 		}
 
 		if len(q.Fields) > 0 {

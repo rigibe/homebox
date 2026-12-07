@@ -71,6 +71,13 @@ describe("user should be able to create an item and add an attachment", () => {
     expect(moved.data.parent?.id).toBe(parent.data.id);
     expect(moved.data.description).toBe("keep this");
     expect(moved.data.quantity).toBe(3);
+    const detail = await api.items.get(created.data.id);
+    expect(detail.response.status).toBe(200);
+    expect(detail.data.parent?.id).toBe(parent.data.id);
+    expect(detail.data.location?.id).toBe(destination.id);
+    const movedChildren = await api.items.getAll({ parentIds: [parent.data.id] });
+    expect(movedChildren.response.status).toBe(200);
+    expect(movedChildren.data.items.map(item => item.id)).toContain(created.data.id);
     await api.items.delete(created.data.id);
     await api.items.delete(parent.data.id);
     await cleanupSource();
