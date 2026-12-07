@@ -7,15 +7,20 @@ describe("location QR selection", () => {
   it("accepts local location URLs and relative paths", () => {
     expect(locationIdFromQR(`/location/${id}`, origin)).toBe(id);
     expect(locationIdFromQR(`${origin}/location/${id}`, origin)).toBe(id);
+    expect(locationIdFromQR(`/l/${id}`, origin)).toBe(id);
+    expect(locationIdFromQR(`${origin}/l/${id}`, origin)).toBe(id);
   });
   it("rejects external URLs, other entity types and malformed paths", () => {
     for (const value of [
       `https://evil.example/location/${id}`,
+      `https://evil.example/l/${id}`,
       `//evil.example/location/${id}`,
       `/item/${id}`,
       `/location/${id}/edit`,
       `/location/not-a-uuid`,
       `/location/${id}?x=1`,
+      `/l/${id}?x=1`,
+      `/l/${id}/edit`,
     ]) {
       expect(locationIdFromQR(value, origin)).toBeNull();
     }

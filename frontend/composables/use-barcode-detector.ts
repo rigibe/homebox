@@ -71,7 +71,7 @@ function lerpCorners(prev: Point2D[], next: Point2D[], t: number): Point2D[] {
   return prev.map((p, i) => lerpPoint(p, next[i]!, t));
 }
 
-function parseHomeboxUrl(rawValue: string): { entityType: "item" | "location" | "asset"; id: string } | null {
+export function parseHomeboxUrl(rawValue: string): { entityType: "item" | "location" | "asset"; id: string } | null {
   try {
     let pathname: string;
     try {
@@ -96,7 +96,7 @@ function parseHomeboxUrl(rawValue: string): { entityType: "item" | "location" | 
     const itemMatch = sanitized.match(/^\/item\/([a-zA-Z0-9-_]+)/);
     if (itemMatch) return { entityType: "item", id: itemMatch[1]! };
 
-    const locationMatch = sanitized.match(/^\/location\/([a-zA-Z0-9-_]+)/);
+    const locationMatch = sanitized.match(/^\/(?:location|l)\/([a-zA-Z0-9-_]+)/);
     if (locationMatch) return { entityType: "location", id: locationMatch[1]! };
 
     return null;
