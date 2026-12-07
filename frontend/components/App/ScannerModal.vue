@@ -176,7 +176,9 @@
         if (result && !loading.value) {
           loading.value = true;
           try {
-            const url = new URL(result.getText());
+            const text = result.getText();
+            const relativePath = text === "/" || /^\/(?![\/\\\u0000-\u0020])/.test(text);
+            const url = relativePath ? new URL(text, window.location.origin) : new URL(text);
             if (!url.pathname.startsWith("/")) {
               throw new Error(t("scanner.invalid_url"));
             }

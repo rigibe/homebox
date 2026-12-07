@@ -342,7 +342,8 @@
     if (navigator.mediaDevices) {
       navigator.mediaDevices
         .getUserMedia({ video: true })
-        .then(() => {
+        .then(stream => {
+          stream.getTracks().forEach(track => track.stop());
           openDialog(DialogID.Scanner);
         })
         .catch(err => {
