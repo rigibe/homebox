@@ -2,7 +2,7 @@ name: Fork camera image
 
 on:
   push:
-    branches: [camera-fix-0.27.1]
+    branches: [production]
   workflow_dispatch:
 
 permissions:
